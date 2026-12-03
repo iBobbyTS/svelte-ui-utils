@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Dropdown, DropdownMultiSelect } from '../src/lib/dropdown/index.js';
@@ -1103,6 +1103,102 @@ describe('dropdown', () => {
     await tick();
 
     expect(screen.queryByRole('listbox', { name: 'Status' })).toBeNull();
+  });
+
+  it('keeps an open single-select usable when focus leaves without a destination', async () => {
+    const onChange = vi.fn();
+    render(Dropdown, {
+      ariaLabel: 'Part',
+      options: [{ label: 'Snare drum', value: 'snare' }],
+      onChange
+    });
+    const trigger = screen.getByRole('button', { name: 'Part' });
+    trigger.focus();
+    await fireEvent.click(trigger);
+    trigger.blur();
+    await tick();
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const option = screen.getByRole('option', { name: 'Snare drum' });
+    await fireEvent.pointerDown(option, { pointerType: 'touch' });
+    await fireEvent.click(option);
+    expect(onChange).toHaveBeenCalledWith('snare');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('dismisses a single-select on an outside touch without relying on button focus', async () => {
+    render(Dropdown, {
+      ariaLabel: 'Part',
+      options: [{ label: 'Snare drum', value: 'snare' }]
+    });
+    const trigger = screen.getByRole('button', { name: 'Part' });
+    await fireEvent.click(trigger);
+    expect(trigger).not.toHaveFocus();
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+    await fireEvent.pointerDown(document.body, { pointerType: 'touch' });
+    expect(trigger).not.toHaveFocus();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('does not mistake an option inside a shadow host for an outside tap', async () => {
+    const host = document.createElement('div');
+    const target = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(target);
+    document.body.append(host);
+    const onChange = vi.fn();
+    try {
+      const { unmount } = render(Dropdown, {
+        target,
+        props: { options: [{ label: 'Snare drum', value: 'snare' }], onChange }
+      });
+      const { getByRole } = within(target);
+      try {
+        await fireEvent.click(getByRole('button'));
+        const option = getByRole('option', { name: 'Snare drum' });
+        await fireEvent.pointerDown(option, { pointerType: 'touch', composed: true });
+        expect(option).toBeInTheDocument();
+        await fireEvent.click(option);
+        expect(onChange).toHaveBeenCalledWith('snare');
+      } finally {
+        unmount();
+      }
+    } finally {
+      host.remove();
+    }
+  });
+
+  it('treats an associated label as a trigger and still dismisses on a known focus exit', async () => {
+    const { container } = render(Dropdown, {
+      id: 'part-picker',
+      options: [{ label: 'Snare drum', value: 'snare' }]
+    });
+    const label = document.createElement('label');
+    label.htmlFor = 'part-picker';
+    const labelText = document.createElement('span');
+    labelText.textContent = 'Part';
+    label.append(labelText);
+    const outside = document.createElement('button');
+    container.append(label, outside);
+    const trigger = screen.getByRole('button', { name: 'Part' });
+
+    await fireEvent.click(labelText);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await fireEvent.pointerDown(labelText, { pointerType: 'touch' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await fireEvent.click(labelText);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    trigger.focus();
+    await fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    const option = screen.getByRole('option', { name: 'Snare drum' });
+    option.focus();
+    await tick();
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    outside.focus();
+    await tick();
+    expect(outside).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('supports keyboard option selection', async () => {

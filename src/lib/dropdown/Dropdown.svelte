@@ -223,9 +223,7 @@
     placement;
     if (open) {
       enableOpenViewportTracking();
-      if (multiselect || search) {
-        enableOutsidePointerDismissal();
-      }
+      enableOutsidePointerDismissal();
       void updateViewportPanelMaxHeight();
     } else {
       disableOpenViewportTracking();
@@ -898,6 +896,11 @@
 
   function handleFocusout(event: FocusEvent) {
     const nextTarget = event.relatedTarget;
+    // Plain selects can receive a touch blur without a new focus target.
+    // Outside pointerdown, not this ambiguous blur, dismisses an outside tap.
+    if (nextTarget === null && !search && !multiselect) {
+      return;
+    }
     if (portal && nextTarget instanceof Node && menuElement?.contains(nextTarget)) {
       return;
     }
@@ -1110,11 +1113,14 @@
     }
 
     const handleOutsidePointer = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) {
+      // At document level an open shadow tree can retarget event.target to its host.
+      const path = event.composedPath();
+      if ((dropdownElement && path.includes(dropdownElement)) || (menuElement && path.includes(menuElement))) {
         return;
       }
-      if (dropdownElement?.contains(target) || menuElement?.contains(target)) {
+      // A native label forwards click to the trigger. Don't close on pointerdown
+      // only to have that forwarded click reopen the menu.
+      if (Array.from(buttonElement?.labels ?? []).some((label) => path.includes(label))) {
         return;
       }
       open = false;

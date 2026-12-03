@@ -321,6 +321,8 @@ stretched taller than its content (for example filling a tall table cell)
 centers its collapsed label by default; `verticalAlign="start"` or `"end"`
 pins the label and chevron to the top or bottom edge instead, keeping a
 minimal vertical padding so the content never touches the button border.
+A tap or click outside dismisses the menu even when the trigger has not received
+focus. A label associated with the trigger does not count as outside.
 
 Set `search={true}` with `loadOptions` to load remote options as the user
 types. The default `inputStyle="dropdown"` keeps the search field inside the
