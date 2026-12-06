@@ -1279,6 +1279,37 @@ describe('dropdown', () => {
     expect(onChange).toHaveBeenCalledWith('medium');
   });
 
+  it('keeps the keyboard-active option visible below its sticky group label', async () => {
+    render(Dropdown, {
+      ariaLabel: 'Members',
+      value: 'third',
+      optionGroups: [{ label: 'Players', options: [
+        { label: 'First', value: 'first' },
+        { label: 'Second', value: 'second' },
+        { label: 'Third', value: 'third' }
+      ] }]
+    });
+    const trigger = screen.getByRole('button', { name: 'Members' });
+    await fireEvent.click(trigger);
+
+    const panel = screen.getByRole('listbox', { name: 'Members' });
+    const heading = screen.getByRole('button', { name: 'Players' });
+    const second = screen.getByRole('option', { name: 'Second' });
+    const third = screen.getByRole('option', { name: 'Third' });
+    panel.scrollTop = 120;
+    vi.spyOn(heading, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 110, 200, 32));
+    vi.spyOn(second, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 110, 200, 36));
+    vi.spyOn(third, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 160, 200, 36));
+
+    await fireEvent.keyDown(trigger, { key: 'ArrowUp' });
+    expect(second).toHaveClass('suu-dropdown__option--active');
+    expect(panel.scrollTop).toBe(88);
+
+    await fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    expect(third).toHaveClass('suu-dropdown__option--active');
+    expect(panel.scrollTop).toBe(88);
+  });
+
   it('uses printable prefixes to activate the first enabled grouped option without selecting it', async () => {
     const onChange = vi.fn();
     const scrollIntoView = vi.fn();

@@ -45,6 +45,14 @@ test('dropdown menus clamp horizontally and degrade to wrapping, never clipping'
   );
 });
 
+test('dropdown group labels stick above scrolling options', () => {
+  const css = readFileSync(resolve(process.cwd(), 'src/lib/style.css'), 'utf8');
+  const label = css.match(/\.suu-dropdown__group-label \{[^}]*\}/s)?.[0];
+  expect(label).toContain('position: sticky');
+  expect(label).toContain('inset-block-start: 0');
+  expect(label).toMatch(/z-index: [1-9]\d*;/);
+});
+
 // 输入态多选 chip 的截断链：chip 允许收缩 + 标签 min-width:0 才能触达省略，
 // 移除按钮不参与收缩，超长昵称不得撑破控件或宿主表格。
 test('dropdown multiselect chips ellipsize long labels inside the chip', () => {

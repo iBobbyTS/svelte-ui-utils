@@ -1464,6 +1464,10 @@
 /* 分组用中性底色和粗体形成标题带，避免与蓝色选中态混淆。
    font 简写必须位于字号和字重之前，防止覆盖标题层级。 */
 .suu-dropdown__group-label {
+  /* 搜索栏在滚动区之外；标题在本组内吸顶，并随本组末尾一起退出。 */
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
   display: flex;
   width: 100%;
   border: 0;

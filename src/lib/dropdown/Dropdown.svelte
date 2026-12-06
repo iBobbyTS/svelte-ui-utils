@@ -394,7 +394,17 @@
       const activeElement = Array.from(
         menuElement?.querySelectorAll<HTMLElement>('.suu-dropdown__option') ?? []
       ).find((element) => element.dataset.value === String(activeValue));
-      activeElement?.scrollIntoView?.({ block: 'nearest' });
+      if (!activeElement) return;
+      activeElement.scrollIntoView?.({ block: 'nearest' });
+
+      // 原生滚动只看列表边界，向上导航时可能把高亮项滚到吸顶标题背后。
+      const group = activeElement.closest('.suu-dropdown__group');
+      const heading = group?.querySelector(':scope > .suu-dropdown__group-label');
+      const panel = group?.parentElement;
+      if (heading && panel) {
+        const overlap = heading.getBoundingClientRect().bottom - activeElement.getBoundingClientRect().top;
+        if (overlap > 0) panel.scrollTop -= overlap;
+      }
     });
   }
 

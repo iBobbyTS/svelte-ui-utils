@@ -391,6 +391,9 @@ below the trigger and remains scrollable when its contents exceed that height.
 Set `fitViewport={false}` to fall back to the stylesheet's viewport-height
 limit (`100vh`).
 
+滚动分组选项时，当前组标题吸附在列表顶部（如果有搜索栏，则在搜索栏下方）；
+滚到该组末尾时，标题随本组滚出，不遮挡下一组。
+
 横向滚动的表格中，可给 `Dropdown` 同时开启 `portal` 和
 `constrainPortalToVisibleTrigger`：触发器任一侧被视口或祖先容器裁切时，菜单只占用
 触发器当前可见的宽度；触发器完整可见时沿用原有宽度与对齐方式。
