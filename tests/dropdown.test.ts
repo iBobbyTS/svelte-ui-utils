@@ -1563,6 +1563,33 @@ describe('dropdown', () => {
     expect(firstOption).toHaveClass('suu-dropdown__option--group-first');
   });
 
+  it('does not retain pointer highlighting while crossing a group heading in either direction', async () => {
+    render(Dropdown, {
+      ariaLabel: 'Candidates',
+      optionGroups: [
+        { label: 'First group', options: [{ label: 'Above', value: 'above' }] },
+        { label: 'Second group', options: [
+          { label: 'Below', value: 'below' },
+          { label: 'Next', value: 'next' }
+        ] }
+      ]
+    });
+    const trigger = screen.getByRole('button', { name: 'Candidates' });
+    await fireEvent.click(trigger);
+    const heading = screen.getByRole('button', { name: 'Second group' });
+    for (const name of ['Above', 'Below']) {
+      const option = screen.getByRole('option', { name });
+      await fireEvent.mouseEnter(option);
+      await fireEvent.mouseLeave(option, { relatedTarget: heading });
+      await fireEvent.mouseEnter(heading, { relatedTarget: option });
+      expect(option).not.toHaveClass('suu-dropdown__option--active');
+    }
+
+    // 方向键继续以最后经过的选项为起点，并恢复可见的键盘高亮。
+    await fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    expect(screen.getByRole('option', { name: 'Next' })).toHaveClass('suu-dropdown__option--active');
+  });
+
   it('supports collapsed groups and auto-expands selected groups once per open', async () => {
     const groups = [
       { label: 'Core', options: [{ label: 'Chat', value: 'chat' }] },

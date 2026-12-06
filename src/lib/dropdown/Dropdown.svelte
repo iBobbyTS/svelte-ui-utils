@@ -86,6 +86,7 @@
 
   let open = false;
   let activeValue: DropdownValue = '';
+  let activeFromHover = false;
   let dropdownElement: HTMLSpanElement | undefined;
   let buttonElement: HTMLButtonElement | undefined;
   let menuElement: HTMLDivElement | undefined;
@@ -221,6 +222,7 @@
     : '';
   $: if (!open) {
     activeValue = initialActiveValue();
+    activeFromHover = false;
   }
   $: {
     placement;
@@ -351,6 +353,13 @@
     return visibleOptions.findIndex((option) => !option.disabled);
   }
 
+  function hoverOption(option: DropdownOption) {
+    if (option.disabled) return;
+    // 悬停只用 CSS :hover 绘制；保留导航起点，但不把它当成持续的键盘高亮。
+    activeValue = option.value;
+    activeFromHover = true;
+  }
+
   function moveActiveOption(offset: number) {
     const enabledOptions = visibleOptions.filter((option) => !option.disabled);
     if (enabledOptions.length === 0) {
@@ -360,6 +369,7 @@
     const currentIndex = Math.max(0, enabledOptions.findIndex((option) => option.value === activeValue));
     const nextIndex = (currentIndex + offset + enabledOptions.length) % enabledOptions.length;
     activeValue = enabledOptions[nextIndex]?.value ?? activeValue;
+    activeFromHover = false;
     scrollActiveOptionIntoView();
   }
 
@@ -437,6 +447,7 @@
       openMenu();
     }
     activeValue = match.value;
+    activeFromHover = false;
     scrollActiveOptionIntoView();
   }
 
@@ -650,6 +661,7 @@
       ? searchOptions
       : groups.flatMap((group, groupIndex) => group.label && collapsedForResult.has(groupIndex) ? [] : group.options);
     activeValue = initialActiveValueFor(nextVisibleOptions, nextResolvedOptions);
+    activeFromHover = false;
     scrollActiveOptionIntoView();
   }
 
@@ -1371,7 +1383,7 @@
             <button
               type="button"
               class="suu-dropdown__option"
-              class:suu-dropdown__option--active={option.value === activeValue}
+              class:suu-dropdown__option--active={!activeFromHover && option.value === activeValue}
               class:suu-dropdown__option--disabled={option.disabled}
               role="option"
               aria-selected={multiselect ? selectedValueSet.has(option.value) : option.value === value}
@@ -1379,11 +1391,7 @@
               disabled={option.disabled}
               data-value={String(option.value)}
               on:mousedown|preventDefault={() => undefined}
-              on:mouseenter={() => {
-                if (!option.disabled) {
-                  activeValue = option.value;
-                }
-              }}
+              on:mouseenter={() => hoverOption(option)}
               on:click={() => selectOption(option)}
             >
               {#if multiselect}
@@ -1416,7 +1424,7 @@
                   type="button"
                   class="suu-dropdown__option"
                   class:suu-dropdown__option--group-first={Boolean(group.label) && optionIndex === 0}
-                  class:suu-dropdown__option--active={option.value === activeValue}
+                  class:suu-dropdown__option--active={!activeFromHover && option.value === activeValue}
                   class:suu-dropdown__option--disabled={option.disabled}
                   role="option"
                   aria-selected={multiselect ? selectedValueSet.has(option.value) : option.value === value}
@@ -1424,11 +1432,7 @@
                   disabled={option.disabled}
                   data-value={String(option.value)}
                   on:mousedown|preventDefault={() => undefined}
-                  on:mouseenter={() => {
-                    if (!option.disabled) {
-                      activeValue = option.value;
-                    }
-                  }}
+                  on:mouseenter={() => hoverOption(option)}
                   on:click={() => selectOption(option)}
                 >
                   {#if multiselect}
