@@ -465,6 +465,61 @@ describe('dropdown', () => {
     expect(menu.style.getPropertyValue('--suu-dropdown-menu-max-width')).toBe('604px');
   });
 
+  it('keeps the portal menu over the visible trigger as its scroll container moves', async () => {
+    const { container } = render(Dropdown, {
+      ariaLabel: 'Members',
+      portal: true,
+      placement: 'down',
+      constrainPortalToVisibleTrigger: () => ({ left: 140 }),
+      options: [{ label: 'A long candidate name', value: 'member' }]
+    });
+    vi.stubGlobal('innerWidth', 1000);
+    container.style.overflowX = 'auto';
+    vi.spyOn(container, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 520, 500));
+    vi.spyOn(container, 'clientLeft', 'get').mockReturnValue(4);
+    vi.spyOn(container, 'clientWidth', 'get').mockReturnValue(500);
+    const trigger = screen.getByRole('button', { name: 'Members' });
+    const triggerRect = vi.spyOn(trigger, 'getBoundingClientRect');
+    vi.spyOn(trigger.closest('.suu-dropdown')!, 'getBoundingClientRect').mockImplementation(() => trigger.getBoundingClientRect());
+    const setTrigger = (left: number, right: number) => {
+      triggerRect.mockReturnValue(new DOMRect(left, 200, right - left, 40));
+    };
+
+    setTrigger(90, 320);
+    await fireEvent.click(trigger);
+    const menu = screen.getByRole('listbox', { name: 'Members' }).parentElement!;
+    expect(menu.style.getPropertyValue('--suu-dropdown-menu-top')).toBe('244px');
+    const expectWidth = (left: string, width: string, maxWidth: string) => {
+      expect(menu.style.getPropertyValue('--suu-dropdown-menu-left')).toBe(left);
+      expect(menu.style.getPropertyValue('--suu-dropdown-menu-width')).toBe(width);
+      expect(menu.style.getPropertyValue('--suu-dropdown-menu-max-width')).toBe(maxWidth);
+    };
+    expectWidth('140px', '180px', '180px');
+    expect(menu.style.boxSizing).toBe('border-box');
+
+    setTrigger(470, 700);
+    await fireEvent.scroll(container);
+    expectWidth('470px', '134px', '134px');
+
+    setTrigger(90, 700);
+    await fireEvent.scroll(container);
+    expectWidth('140px', '464px', '464px');
+
+    setTrigger(160, 390);
+    await fireEvent.scroll(container);
+    expectWidth('156px', '238px', '824px');
+    expect(menu.style.boxSizing).toBe('');
+
+    // clientWidth 是整数，不能把右边缘的亚像素差值当成实际裁切。
+    setTrigger(380, 604.0625);
+    await fireEvent.scroll(container);
+    expectWidth('376px', '232px', '604px');
+
+    setTrigger(40, 130);
+    await fireEvent.scroll(container);
+    expect(screen.queryByRole('listbox', { name: 'Members' })).toBeNull();
+  });
+
   it('applies viewport height to the in-tree portal menu', async () => {
     const { container } = render(Dropdown, {
       props: {

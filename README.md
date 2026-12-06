@@ -391,6 +391,12 @@ below the trigger and remains scrollable when its contents exceed that height.
 Set `fitViewport={false}` to fall back to the stylesheet's viewport-height
 limit (`100vh`).
 
+横向滚动的表格中，可给 `Dropdown` 同时开启 `portal` 和
+`constrainPortalToVisibleTrigger`：触发器任一侧被视口或祖先容器裁切时，菜单只占用
+触发器当前可见的宽度；触发器完整可见时沿用原有宽度与对齐方式。
+也可传入 `(trigger) => ({ left, right })` 提供祖先裁切之外的额外边界
+（例如冻结列）；两侧均可省略，提供时使用视口坐标。
+
 ### Allowing a Dropdown menu to extend outside a modal
 
 `fitViewport` chooses the opening direction and limits the panel height against

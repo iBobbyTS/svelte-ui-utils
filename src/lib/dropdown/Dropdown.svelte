@@ -70,6 +70,8 @@
   export let maxWidth: string | undefined = undefined;
   export let className: string | undefined = undefined;
   export let portal = false;
+  /** 横向裁切触发器时限宽；宿主可返回冻结列等额外边界（视口坐标）。 */
+  export let constrainPortalToVisibleTrigger: boolean | ((trigger: HTMLElement) => { left?: number; right?: number }) = false;
   export let onChange: DropdownSelectionChangeHandler | undefined = undefined;
   export let onSearchChange: DropdownSearchChangeHandler | undefined = undefined;
   export let onTriggerClick: DropdownTriggerClickHandler | undefined = undefined;
@@ -94,6 +96,7 @@
   let portalMenuRight: string | undefined = undefined;
   let portalMenuWidth: string | undefined = undefined;
   let portalMenuMaxWidth: string | undefined = undefined;
+  let portalMenuConstrained = false;
   let removeOpenViewportListeners: (() => void) | undefined = undefined;
   let removeOutsidePointerListener: (() => void) | undefined = undefined;
   let typeaheadBuffer = '';
@@ -221,6 +224,7 @@
   }
   $: {
     placement;
+    constrainPortalToVisibleTrigger;
     if (open) {
       enableOpenViewportTracking();
       enableOutsidePointerDismissal();
@@ -1025,6 +1029,26 @@
     updatePortalPosition(rect);
   }
 
+  function visibleTriggerEdges(trigger: HTMLElement, rect: DOMRect) {
+    let left = Math.max(0, rect.left);
+    let right = Math.min(document.documentElement.clientWidth || window.innerWidth, rect.right);
+
+    // 菜单在顶层，不受表格裁切；锚点仍需扣除祖先边框和滚动条占用的空间。
+    for (let ancestor = trigger.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      const overflowX = getComputedStyle(ancestor).overflowX;
+      if (!overflowX || overflowX === 'visible') continue;
+      const clipLeft = ancestor.getBoundingClientRect().left + ancestor.clientLeft;
+      left = Math.max(left, clipLeft);
+      right = Math.min(right, clipLeft + ancestor.clientWidth);
+    }
+    if (typeof constrainPortalToVisibleTrigger === 'function') {
+      const bounds = constrainPortalToVisibleTrigger(trigger);
+      left = Math.max(left, bounds.left ?? left);
+      right = Math.min(right, bounds.right ?? right);
+    }
+    return { left, right };
+  }
+
   function updatePortalPosition(rect: DOMRect) {
     if (!portal || typeof window === 'undefined') {
       return;
@@ -1034,6 +1058,26 @@
     portalMenuTop = `${Math.round(
       resolvedPlacement === 'up' ? rect.top - menuHeight - menuGap : rect.bottom + menuGap
     )}px`;
+    portalMenuConstrained = false;
+    if (constrainPortalToVisibleTrigger) {
+      const trigger = buttonElement ?? (inputMode ? searchInputElement : undefined) ?? dropdownElement;
+      const triggerRect = trigger?.getBoundingClientRect();
+      if (trigger && triggerRect && triggerRect.width > 0) {
+        const { left, right } = visibleTriggerEdges(trigger, triggerRect);
+        if (right <= left) {
+          open = false;
+          return;
+        }
+        // clientLeft/clientWidth 返回整数，忽略与 DOMRect 亚像素坐标之间的舍入误差。
+        if (left - triggerRect.left > 1 || triggerRect.right - right > 1) {
+          portalMenuConstrained = true;
+          portalMenuLeft = `${left}px`;
+          portalMenuRight = undefined;
+          portalMenuWidth = portalMenuMaxWidth = `${right - left}px`;
+          return;
+        }
+      }
+    }
     if (menuAlign === 'right') {
       portalMenuLeft = undefined;
       portalMenuRight = `${Math.max(0, Math.round(window.innerWidth - rect.right - menuOutset))}px`;
@@ -1269,6 +1313,7 @@
       style:--suu-dropdown-menu-right={portalMenuRight}
       style:--suu-dropdown-menu-width={portalMenuWidth}
       style:--suu-dropdown-menu-max-width={portalMenuMaxWidth}
+      style:box-sizing={portalMenuConstrained ? 'border-box' : undefined}
       style:--suu-dropdown-panel-max-height={viewportPanelMaxHeight}
     >
       {#if search && !inputMode}
