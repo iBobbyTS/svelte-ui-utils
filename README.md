@@ -1164,7 +1164,22 @@ bun add @ibobbyts/svelte-ui-utils@0.3.1 svelte
 
 Use it after each release when a Bun-based project will consume the package.
 
-## 分段日期输入（本地新增，尚未发布）
+## Date and time picker
+
+```svelte
+<script lang="ts">
+  import { DateTimePicker } from '@ibobbyts/svelte-ui-utils/date-time-picker';
+  let start = $state('2026-12-05T10:18');
+</script>
+
+<DateTimePicker id="start" ariaLabel="Start time" bind:value={start} />
+```
+
+Use `mode="date"`, `mode="time"`, or the default `mode="datetime"`. Values are civil `YYYY-MM-DD`, `HH:mm`, or `YYYY-MM-DDTHH:mm` strings. `precision="second"` includes seconds. Do not pass instants or offsets. The application owns time zones, DST ambiguity, and domain limits. `language` uses the library languages; the numeric wire format is independent of language.
+
+The editor displays `YYYY-MM-DD HH:mm` (or `YYYY-MM-DD HH:mm:ss`), while bindings, callbacks and form submission retain the ISO `T`. Type a value (either separator is accepted). The default `commitMode="defocus"` commits on Enter or leaving the field. For delayed updates use `commitMode={{ debounce: 300 }}` instead: valid edits commit after 300 ms without an early commit on Enter or blur. Single digits are normalized for the callback but not rewritten in the editor: `10:1` emits `10:01` and typing `2` next produces `10:12`. Escape discards a pending edit. Open the editor with the icon or Alt+Down. The calendar reuses `SegmentedDateInput` for year, month, day and date paste. Arrow keys on a day move by day or week. Clock fields accept digits and Up/Down. Apply commits the draft once; Cancel and Escape discard it. Clear emits the empty string unless `required`. `onchange` receives a normalized value only when it changes.
+
+## 分段日期输入
 
 ```svelte
 <script lang="ts">

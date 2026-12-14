@@ -69,6 +69,11 @@
       "default": "./dist/sortable-table/index.js"
     },
     "./style.css": "./dist/style.css",
+    "./date-time-picker": {
+      "types": "./dist/date-time-picker/index.d.ts",
+      "svelte": "./dist/date-time-picker/index.js",
+      "default": "./dist/date-time-picker/index.js"
+    },
     "./segmented-date": {
       "types": "./dist/segmented-date/index.d.ts",
       "svelte": "./dist/segmented-date/index.js",
