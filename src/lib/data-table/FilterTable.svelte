@@ -8,9 +8,10 @@
   export let rows: FilterTableRow[] = [];
   export let language: UiLanguage = 'en_us';
   export let bordered = true;
+  export let columns: 1 | 2 = 1;
 </script>
 
-<div class="suu-filter-table">
+<div class="suu-filter-table" class:suu-filter-table--two-columns={columns === 2}>
   <table class:suu-filter-table__filters--borderless={!bordered} class="suu-filter-table__filters">
     <tbody>
       {#each rows as row (row.key)}

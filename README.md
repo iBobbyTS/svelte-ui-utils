@@ -774,7 +774,13 @@ for the left column and a controlled filter created with the `filter` helper:
 and `var(--suu-radius)` corner radius as a bordered `DataTable`. Set
 `bordered={false}` to remove both the border and outer corner radius.
 
-The left title column fits its content by default (`max-content` plus
+Set `columns={2}` to pair rows in reading order when the component is at least
+940px wide. A vertical divider separates pairs; an unpaired last row spans
+both columns. Narrower containers and the default `columns={1}` use one column.
+In paired mode titles default to `7rem`; override `--suu-filter-table-title-width`
+or set `--suu-filter-table-columns` to two grid tracks for unequal columns.
+
+In single-column mode the left title column fits its content by default (`max-content` plus
 `white-space: nowrap`, with the control column claiming all remaining width).
 Set the `--suu-filter-table-title-width` CSS variable on the `FilterTable` or
 any ancestor when a page needs a fixed width instead:

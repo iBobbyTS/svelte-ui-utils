@@ -1102,6 +1102,19 @@ describe('data table components', () => {
     expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('');
   });
 
+  it('opts into paired filter rows without remounting controls or changing their order', async () => {
+    const rows = ['City', 'Name', 'Search'].map(title => ({
+      key: title, title, filter: filter.text({ value: '', onChange: vi.fn() })
+    }));
+    const { container, rerender } = render(FilterTable, { props: { rows } });
+    const inputs = screen.getAllByRole('searchbox');
+    expect(container.querySelector('.suu-filter-table--two-columns')).toBeNull();
+    await rerender({ columns: 2 });
+    expect(container.querySelectorAll('.suu-filter-table--two-columns tr')).toHaveLength(3);
+    expect(screen.getAllByRole('rowheader').map(node => node.textContent)).toEqual(['City', 'Name', 'Search']);
+    expect(screen.getAllByRole('searchbox')[1]).toBe(inputs[1]);
+  });
+
   it('can render FilterTable without its outer border', () => {
     const { container } = render(FilterTable, {
       props: {
