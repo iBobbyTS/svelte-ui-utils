@@ -1204,3 +1204,10 @@ The editor displays `YYYY-MM-DD HH:mm` (or `YYYY-MM-DD HH:mm:ss`), while binding
 引入公共 `style.css` 后可独立使用，无需 Tailwind 或 DaisyUI。`class` 定制容器；`inputClass` 替换默认输入框装饰样式，布局仍由组件负责。MMS 通过该参数保留 DaisyUI 外观。
 
 纯函数和类型可从 `@ibobbyts/svelte-ui-utils/segmented-date/state` 引入：`splitSegmentedDate`、`composeSegmentedDate`、`parsePastedSegmentedDate`、`SegmentedDateParts`、`SegmentedDatePrecision`；此入口不加载 Svelte，适用于服务端和 Node。
+
+## License
+
+Original code and documentation in this repository are licensed under the
+[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Third-party dependencies remain
+under their respective licenses. Earlier releases remain available under the
+license terms under which they were published.
